@@ -67,3 +67,4 @@ npm test
 - A new setting goes in `loadConfig()` in `src/config.js`.
 - A dependency check, such as a database ping, goes in `readiness()` in `src/routes/health.js`.
 - Routes throw, and the handler in `src/middleware.js` turns the error into `{ "error": "..." }`. To send your own 4xx message, set `status` and `expose: true` on the error.
+- The two signal tests skip on Windows, so only CI covers shutdown.
