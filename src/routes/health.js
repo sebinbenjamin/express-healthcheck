@@ -3,6 +3,7 @@ import pkg from '../../package.json' with { type: 'json' };
 
 const router = Router();
 
+const startedAt = new Date(performance.timeOrigin).toISOString();
 const toMb = (bytes) => Math.round((bytes / 1024 / 1024) * 10) / 10;
 
 // Dependency checks, such as a database ping, go here.
@@ -26,12 +27,16 @@ router.get('/readyz', (req, res) => {
 
 // For people and dashboards. The status code follows readiness().
 router.get('/health', (req, res) => {
+  const { region, bootMs } = req.app.locals;
   const { code, status } = readiness(req.app.locals);
   const { rss, heapUsed } = process.memoryUsage();
 
   res.status(code).json({
     status,
     version: pkg.version,
+    region,
+    startedAt,
+    bootMs,
     uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
     node: process.version,

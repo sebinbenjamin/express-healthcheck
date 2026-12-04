@@ -2,11 +2,15 @@ import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 
 const config = loadConfig();
-const app = createApp();
+const app = createApp(config);
 
 const server = app.listen(config.port, (err) => {
   if (err) throw err;
-  console.log(`Listening on http://localhost:${server.address().port}`);
+  // performance.now() counts from process start, so this is the boot time.
+  app.locals.bootMs = Math.round(performance.now());
+  console.log(
+    `Listening on http://localhost:${server.address().port} after ${app.locals.bootMs}ms`,
+  );
 });
 
 // Order matters. Readiness fails first and the listener closes only after the

@@ -62,6 +62,16 @@ test('a bad setting stops the server before it listens', { timeout }, async (t) 
   );
 });
 
+test('a running server reports its region and boot time', { timeout }, async (t) => {
+  const { baseUrl } = await startServer(t, { REGION: 'test-region' });
+  const body = await (await fetch(`${baseUrl}/health`)).json();
+
+  assert.equal(body.region, 'test-region');
+  assert.ok(Number.isInteger(body.bootMs) && body.bootMs > 0, `bootMs ${body.bootMs}`);
+  const bootedAt = Date.parse(body.startedAt) + body.bootMs;
+  assert.ok(bootedAt <= Date.parse(body.timestamp), 'boot ends before the request');
+});
+
 test(
   'SIGTERM fails readiness, then exits cleanly',
   { skip: noSignals, timeout },

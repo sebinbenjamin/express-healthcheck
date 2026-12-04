@@ -15,5 +15,10 @@ export function loadConfig(env = process.env) {
     port: wholeNumber(env, 'PORT', 3000),
     // The drain length, see shutdown() in server.js.
     drainMs: wholeNumber(env, 'SHUTDOWN_DELAY_MS', 5000),
+    // Hop count for Express "trust proxy". Too high lets a client spoof its address.
+    trustProxy: wholeNumber(env, 'TRUST_PROXY', 0),
+    // Render sets no region variable, so REGION is the manual override:
+    // https://render.com/docs/environment-variables
+    region: env.REGION || env.RAILWAY_REPLICA_REGION || null,
   };
 }

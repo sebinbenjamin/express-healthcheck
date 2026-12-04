@@ -20,16 +20,28 @@ test('GET /readyz returns 200 while the app takes traffic', async (t) => {
 });
 
 test('GET /health returns status and runtime details', async (t) => {
-  const baseUrl = await listen(t, createApp());
+  const before = Date.now();
+  const baseUrl = await listen(t, createApp({ region: 'test-region' }));
   const res = await fetch(`${baseUrl}/health`);
   const body = await res.json();
 
   assert.equal(res.status, 200);
   assert.equal(body.status, 'ok');
   assert.equal(typeof body.version, 'string');
+  assert.equal(body.region, 'test-region');
   assert.equal(typeof body.uptimeSeconds, 'number');
   assert.ok(!Number.isNaN(Date.parse(body.timestamp)));
   assert.equal(typeof body.memoryMb.rss, 'number');
+  assert.ok(Date.parse(body.startedAt) <= before, 'startedAt is the process start');
+  // server.js sets bootMs, see server.test.js.
+  assert.equal(body.bootMs, null);
+});
+
+test('region is null when the platform does not provide one', async (t) => {
+  const baseUrl = await listen(t, createApp());
+  const body = await (await fetch(`${baseUrl}/health`)).json();
+
+  assert.equal(body.region, null);
 });
 
 test('readiness fails with 503 during shutdown, liveness stays 200', async (t) => {
@@ -51,7 +63,7 @@ test('readiness fails with 503 during shutdown, liveness stays 200', async (t) =
 test('every response is uncacheable and hides the framework', async (t) => {
   const baseUrl = await listen(t, createApp());
 
-  for (const path of ['/', '/livez', '/readyz', '/health', '/nope']) {
+  for (const path of ['/', '/livez', '/readyz', '/health', '/whoami', '/nope']) {
     const res = await fetch(baseUrl + path);
     assert.equal(res.headers.get('cache-control'), 'no-store', path);
     assert.equal(res.headers.get('x-powered-by'), null, path);
